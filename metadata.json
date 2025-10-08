@@ -1,5 +1,0 @@
-{
-  "name": "Vaulted File Links",
-  "description": "A static web app to browse local file vaults and create stable, portable links to files and folders. It uses the File System Access API to interact with local directories and persists vault information in your browser.",
-  "requestFramePermissions": []
-}
