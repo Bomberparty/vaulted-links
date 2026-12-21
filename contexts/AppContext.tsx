@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Vault, FileSystemItem, ViewMode } from '../types';
 import * as db from '../lib/db';
 import * as fs from '../lib/fs';
@@ -129,13 +129,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPathContent([]);
   };
 
+  const directoryRequest = useRef(0);
   const refreshPathContent = useCallback(async () => {
     if (!selectedVault) return;
+    const request = ++directoryRequest.current;
     setLoading(true);
     setError(null);
     try {
       const permissionGranted = await fs.verifyPermission(selectedVault.handle, true);
-      if(!permissionGranted) {
+      if (request !== directoryRequest.current) return;
+      if (!permissionGranted) {
+        setPathContent([]);
         setError("Permission to access vault directory was denied.");
         setVaults(vaults => vaults.map(v => v.id === selectedVault.id ? {...v, status: 'unlinked'} : v));
         return;
@@ -144,8 +148,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const content = await fs.listDirectoryContents(selectedVault.handle, currentPath);
-      setPathContent(content);
+      if (request === directoryRequest.current) setPathContent(content);
     } catch (e: any) {
+      if (request !== directoryRequest.current) return;
       if (e.name === 'NotFoundError') {
         setError(`Path not found: ${currentPath}. It may have been moved or deleted.`);
       } else {
@@ -154,13 +159,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.error(e);
       setPathContent([]);
     } finally {
-      setLoading(false);
+      if (request === directoryRequest.current) setLoading(false);
     }
   }, [selectedVault, currentPath]);
 
   useEffect(() => {
+    if (!selectedVault) {
+      // Leave the initial vault-loading spinner to loadVaults.
+      if (directoryRequest.current) setLoading(false);
+      return;
+    }
     refreshPathContent();
-  }, [refreshPathContent]);
+    return () => { directoryRequest.current++; };
+  }, [refreshPathContent, selectedVault]);
 
 
   return (
