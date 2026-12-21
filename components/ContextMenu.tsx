@@ -16,6 +16,22 @@ interface ContextMenuProps {
 const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, visible, item }) => {
   const { selectedVault, setCurrentPath } = useAppContext();
 
+  const menuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+
+    const position = () => {
+      const { width, height } = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - width))}px`;
+      menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - height))}px`;
+    };
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }, [x, y, visible, item, selectedVault]);
+
   if (!visible || !item || !selectedVault) return null;
 
   const handleCopyLink = async () => {
@@ -34,15 +50,10 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, visible, item }) => {
     }
   };
 
-  const style = {
-    top: y,
-    left: x,
-  };
-
   return (
     <div
-      style={style}
-      className="fixed bg-white dark:bg-slate-800 shadow-xl rounded-lg p-2 z-50 border border-slate-200 dark:border-slate-700"
+      ref={menuRef}
+      className="fixed w-max max-w-full max-h-screen overflow-auto bg-white dark:bg-slate-800 shadow-xl rounded-lg p-2 z-50 border border-slate-200 dark:border-slate-700"
     >
       <ul>
         <li>
