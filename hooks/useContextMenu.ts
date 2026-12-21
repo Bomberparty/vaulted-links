@@ -16,8 +16,8 @@ const useContextMenu = () => {
     
     if (targetItem) {
         setContextMenu({
-            x: e.pageX,
-            y: e.pageY,
+            x: e.clientX,
+            y: e.clientY,
             visible: true,
             item: targetItem,
         });
